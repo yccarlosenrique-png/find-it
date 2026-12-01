@@ -1,0 +1,14 @@
+﻿# Datos privados: nunca se suben
+.env
+*.env
+docs/cuentas_demo.md
+find_it/config/firebase.json
+
+# Archivos generados o pesados
+find_it/build/
+find_it/.dart_tool/
+entregables/*.apk
+firebase-debug.log
+
+# Material del curso (rÃºbrica del docente y presentaciÃ³n original): no se publica
+contexto_aplicativo/

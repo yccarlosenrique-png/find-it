@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Reglas de seguridad de Find It (Cloud Firestore).
+// - Cualquiera puede ver los objetos publicados (la app permite buscar sin cuenta).
+// - Solo el autor edita o borra su publicación.
+// - El chat de un objeto solo lo leen su autor y la persona que le escribió (contacto).
+// - Cada usuario solo lee sus propias notificaciones.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    // Cuenta de demostración: carga los datos iniciales la primera vez.
+    function isDemo() { return signedIn() && myEmail() == 'carlos.yana@jbasadre.edu.pe'; }
+    function item(itemId) { return get(/databases/$(database)/documents/items/$(itemId)).data; }
+    function inChat(itemId) {
+      let it = item(itemId);
+      return signedIn() && (it.ownerEmail == myEmail() || it.get('contactEmail', '') == myEmail());
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /items/{itemId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && (request.resource.data.ownerId == request.auth.uid || isDemo())
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3;
+      allow update: if signedIn() && (
+        // El autor puede cambiar su publicación (estado, contacto, etc.).
+        resource.data.ownerId == request.auth.uid
+        // Quien publicó con su correo antes de tener cuenta la reclama al entrar.
+        || (resource.data.ownerEmail == myEmail() && onlyChanges(['ownerId']) && request.resource.data.ownerId == request.auth.uid)
+        // La primera persona que escribe queda como contacto (solo esos campos, solo una vez).
+        || (resource.data.get('contactEmail', null) == null
+            && onlyChanges(['contactName', 'contactEmail'])
+            && request.resource.data.contactEmail == myEmail())
+      );
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /chats/{itemId}/messages/{messageId} {
+      allow read: if inChat(itemId);
+      allow create: if (inChat(itemId) && request.resource.data.fromEmail == myEmail()) || isDemo();
+      allow update, delete: if false;
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.toEmail == myEmail();
+      allow update: if signedIn() && resource.data.toEmail == myEmail() && onlyChanges(['read']);
+      allow create: if signedIn();
+      allow delete: if false;
+    }
+  }
+}
