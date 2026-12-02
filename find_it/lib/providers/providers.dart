@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../data/seed_data.dart';
 import '../models/chat.dart';
@@ -90,11 +91,24 @@ class AuthProvider extends ChangeNotifier {
     await _waitForUser();
   }
 
-  /// Inicio de sesión con la cuenta de Google (Firebase Authentication).
-  /// La primera vez crea el perfil en `users/{uid}` con el nombre de Google.
+  /// ID del cliente web de Google (viene de config/firebase.json al compilar).
+  static const _googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static bool _googleReady = false;
+
+  /// Inicio de sesión con la cuenta de Google.
+  /// Usa el selector de cuentas nativo de Android (no abre el navegador) y entrega
+  /// el token a Firebase Authentication. La primera vez crea el perfil en `users/{uid}`.
   Future<void> loginWithGoogle() async {
+    final google = GoogleSignIn.instance;
     try {
-      final cred = await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider()..addScope('email'));
+      if (!_googleReady) {
+        await google.initialize(serverClientId: _googleWebClientId.isEmpty ? null : _googleWebClientId);
+        _googleReady = true;
+      }
+      final account = await google.authenticate(scopeHint: const ['email']);
+      final idToken = account.authentication.idToken;
+      if (idToken == null) throw AppException('Google no devolvió los datos de la cuenta. Inténtalo otra vez.');
+      final cred = await FirebaseAuth.instance.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
       final u = cred.user!;
       final ref = _db.collection('users').doc(u.uid);
       if (!(await ref.get()).exists) {
@@ -106,10 +120,12 @@ class AuthProvider extends ChangeNotifier {
         });
       }
       await _onAuth(u);
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'web-context-canceled' || e.code == 'canceled' || e.code == 'web-context-cancelled') {
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted) {
         throw AppException('Inicio de sesión con Google cancelado.');
       }
+      throw AppException('No se pudo iniciar sesión con Google (${e.code.name}).');
+    } on FirebaseAuthException catch (e) {
       throw AppException(_authMessage(e));
     }
   }
@@ -153,7 +169,16 @@ class AuthProvider extends ChangeNotifier {
     await _db.collection('users').doc(u.id).set({'name': u.name, 'email': u.email, 'phone': u.phone}, SetOptions(merge: true));
   }
 
-  Future<void> logout() => FirebaseAuth.instance.signOut();
+  /// Cierra la sesión en Firebase y, si se entró con Google, también en Google
+  /// (así la próxima vez se puede elegir otra cuenta).
+  Future<void> logout() async {
+    if (_googleReady) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
+    await FirebaseAuth.instance.signOut();
+  }
 
   @override
   void dispose() {
