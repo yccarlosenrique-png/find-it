@@ -90,6 +90,30 @@ class AuthProvider extends ChangeNotifier {
     await _waitForUser();
   }
 
+  /// Inicio de sesión con la cuenta de Google (Firebase Authentication).
+  /// La primera vez crea el perfil en `users/{uid}` con el nombre de Google.
+  Future<void> loginWithGoogle() async {
+    try {
+      final cred = await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider()..addScope('email'));
+      final u = cred.user!;
+      final ref = _db.collection('users').doc(u.uid);
+      if (!(await ref.get()).exists) {
+        await ref.set({
+          'name': u.displayName ?? u.email!.split('@').first,
+          'email': u.email!.toLowerCase(),
+          'phone': '',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await _onAuth(u);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'web-context-canceled' || e.code == 'canceled' || e.code == 'web-context-cancelled') {
+        throw AppException('Inicio de sesión con Google cancelado.');
+      }
+      throw AppException(_authMessage(e));
+    }
+  }
+
   Future<void> register(String name, String email, String password) async {
     try {
       final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.trim(), password: password);

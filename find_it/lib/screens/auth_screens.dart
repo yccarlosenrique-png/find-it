@@ -201,6 +201,26 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (!mounted) return;
+    _goAfterLogin(auth);
+  }
+
+  /// Inicio de sesión con Google.
+  Future<void> _google() async {
+    setState(() => _loading = true);
+    final auth = context.read<AuthProvider>();
+    try {
+      await auth.loginWithGoogle();
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      showSnack(context, e.message, icon: Icons.error_rounded);
+      return;
+    }
+    if (!mounted) return;
+    _goAfterLogin(auth);
+  }
+
+  void _goAfterLogin(AuthProvider auth) {
     final from = widget.from;
     // Pantallas fuera de la barra inferior se apilan sobre Inicio para poder volver.
     if (from == null || from == '/home' || ['/publish', '/cases', '/profile'].any(from.startsWith)) {
@@ -334,7 +354,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   foregroundColor: AppColors.text,
                   side: const BorderSide(color: AppColors.border),
                 ),
-                onPressed: () => showSnack(context, 'Google estará disponible al conectar Firebase.', icon: Icons.info_rounded),
+                onPressed: _loading ? null : _google,
                 icon: const Text('G', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 label: const Text('Google'),
               ),
