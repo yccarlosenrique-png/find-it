@@ -7,6 +7,11 @@ I.E.S.T.P. Jorge Basadre (Tacna). Proyecto final del curso **Aplicaciones Móvil
 
 **Autor:** Carlos Enrique Yana Casazola · **Docente:** Jhoan Benito Chite Quispe
 
+## Descargar
+**[📱 Descargar FindIt.apk (Android 7 o superior)](https://github.com/yccarlosenrique-png/find-it/releases/latest/download/FindIt.apk)**
+
+Ábrelo en el celular y, si Android lo pide, permite instalar apps de origen desconocido.
+
 ## Funciones
 - Publicar, ver, **editar** y **eliminar** reportes de objetos perdidos o encontrados (con foto y lugar en el mapa).
 - Búsqueda por palabra clave y filtros por estado y categoría.

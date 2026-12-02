@@ -15,5 +15,5 @@
 | **Tablas y campos** | **SQLite find_it.db** — *items*: id (TEXT, PK), type, status, title, description, category, photos, place, address, lat y lng (REAL), date y created_at (INTEGER), owner, contact · *saved_items*: item_id (PK), saved_at. Nube: Firebase Firestore. |
 | **API a consumir** | **Nominatim (OpenStreetMap)** — GET nominatim.openstreetmap.org/reverse?lat=…&lon=… → dirección del lugar marcado en el mapa. |
 | **Tecnologías y paquetes** | Flutter + Dart, Material 3 · sqflite · http · Firebase Auth y Firestore · provider · go_router · flutter_map · image_picker · flutter_local_notifications. |
-| **Repositorio / APK / fecha** | APK: FindIt.apk · Repositorio: github.com/yccarlosenrique-png/find-it · Entrega: semana 16, [COMPLETAR fecha] |
+| **Repositorio / APK / fecha** | Repositorio: github.com/yccarlosenrique-png/find-it · APK: en Releases (v1.0.0) · Entrega: semana 16, [COMPLETAR fecha] |
 | **Observaciones** | Uso de IA como apoyo, declarado en el informe técnico §12. |
