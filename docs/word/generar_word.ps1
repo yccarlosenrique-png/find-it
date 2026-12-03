@@ -14,6 +14,7 @@ $names = [ordered]@{
   '03_manual_usuario'         = '03_Manual_de_Usuario_FindIt'
   '04_evidencia_y_validacion' = '04_Evidencia_y_Validacion_FindIt'
   '05_guion_demo'             = '05_Guion_Demo_FindIt'
+  '06_formato_entrevista'     = '06_Formato_Entrevista_FindIt'
 }
 
 Push-Location $docs
