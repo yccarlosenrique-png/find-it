@@ -15,3 +15,6 @@ contexto_aplicativo/
 
 # Archivos temporales de Office
 ~$*
+
+# Copias con datos personales (DNI): solo locales
+entregables/privado/
